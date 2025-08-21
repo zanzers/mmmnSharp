@@ -1,0 +1,14 @@
+datasets/0/
+datasets/1/
+datasets/2/
+
+
+*.tmp
+*.log
+*.cache
+
+
+.DS_Store
+Thumbs.db
+
+*.jpg
