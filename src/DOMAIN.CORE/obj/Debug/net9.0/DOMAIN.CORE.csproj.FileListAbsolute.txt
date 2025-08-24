@@ -10,3 +10,4 @@ C:\Users\Marcelo\Desktop\WorkStation\mmmnSharp\src\DOMAIN.CORE\obj\Debug\net9.0\
 C:\Users\Marcelo\Desktop\WorkStation\mmmnSharp\src\DOMAIN.CORE\obj\Debug\net9.0\DOMAIN.CORE.pdb
 C:\Users\Marcelo\Desktop\WorkStation\mmmnSharp\src\DOMAIN.CORE\obj\Debug\net9.0\ref\DOMAIN.CORE.dll
 C:\Users\Marcelo\Desktop\WorkStation\mmmnSharp\src\DOMAIN.CORE\obj\Debug\net9.0\DOMAIN.CORE.csproj.AssemblyReference.cache
+C:\Users\Marcelo\Desktop\WorkStation\mmmnSharp\src\DOMAIN.CORE\obj\Debug\net9.0\DOMAIN.CORE.sourcelink.json

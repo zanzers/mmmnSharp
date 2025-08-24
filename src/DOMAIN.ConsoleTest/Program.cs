@@ -37,5 +37,4 @@ class Program
 }
 
 
-
-//  dotnet run --project src/DOMAIN.ConsoleTest
+// PS C:\Users\Marcelo\Desktop\WorkStation\mmmnSharp>  dotnet run --project src/DOMAIN.ConsoleTest
