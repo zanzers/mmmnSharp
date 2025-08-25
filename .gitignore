@@ -12,3 +12,10 @@ datasets/2/
 Thumbs.db
 
 *.jpg
+
+bin/
+obj/
+
+*.user
+*.suo
+*.userprefs
