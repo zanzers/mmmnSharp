@@ -1,5 +1,6 @@
 ﻿using System;
 using OpenCvSharp;
+using Helper;
 
 namespace DOMAIN.CORE
 {
@@ -7,17 +8,17 @@ namespace DOMAIN.CORE
     {
         public static string ImagePath { get; set; } = string.Empty;
         private static string tempjpeg = System.IO.Path.GetTempFileName() + ".jpg";
-        private static Mat? imgColor;
-        private static Mat? imgGray;
+
 
         public static string SpatialAnalyze(string path)
         {
             ImagePath = path;
-            PrepareImg();
-
-            string ela = Ela(imgColor!);
-            string noise = Noise(imgGray!);
-            return ela + "\n" + noise;
+            var (imgColor, imgGray) = Helper.ImageHelper.ConvertImgColor(path);
+            
+            string ela = Ela(imgColor);
+            string noise = Noise(imgGray);
+            string resamp = Resampling(imgGray);
+            return ela + "\n" + noise + "\n" + resamp;
 
         }
 
@@ -33,10 +34,12 @@ namespace DOMAIN.CORE
             Cv2.Absdiff(imgColor, compressed, diff);
 
             Scalar mean = Cv2.Mean(diff);
-            string result = $"ELA MeanDiff = {mean.Val0:0.00}, {mean.Val1:0.00}, {mean.Val2:0.00}";
-            Console.WriteLine(result);
+            return $"ELA_Val0={mean.Val0:0.00}," +
+            $"ELA_Val1={mean.Val1:0.00}," +
+            $"ELA_Val2={mean.Val2:0.00}";
 
-            return result;
+            
+
         }
 
         private static string Noise(Mat imgGray)
@@ -59,33 +62,59 @@ namespace DOMAIN.CORE
             int spCount = Cv2.CountNonZero(zeroMask) + Cv2.CountNonZero(whiteMask);
             int TotalPixels = imgGray.Rows * imgGray.Cols;
             double saltPepperRatio = (double)spCount / TotalPixels;
-             
-            string result =
-                $"Gaussian Variance (σ²): {gaussianvariance:0.00}\n" +
-                $"Poisson VMR (σ²/μ): {possionVMR:0.00}\n" +
-                $"Speckle Ratio (σ²/μ²): {speckleRation:0.00}\n" +
+
+            return 
+                $"Gaussian Variance (σ²): {gaussianvariance:0.00}" +
+                $"Poisson VMR (σ²/μ): {possionVMR:0.00}" +
+                $"Speckle Ratio (σ²/μ²): {speckleRation:0.00}" +
                 $"Salt & Pepper Ratio: {saltPepperRatio:P2}";
 
-            return result;
         }
 
-        private static void PrepareImg()
+
+        private static string Resampling(Mat imgGray)
         {
-            if (string.IsNullOrEmpty(ImagePath))
-            {
-                throw new InvalidOperationException("Image path not set.");
-            }
 
-            imgColor = Cv2.ImRead(ImagePath, ImreadModes.Color);
-            imgGray = Cv2.ImRead(ImagePath, ImreadModes.Grayscale);
+            Mat imgFloat = new Mat();
+            Mat diffX = new Mat();
+            Mat diffY = new Mat();
+            imgGray.ConvertTo(imgFloat, MatType.CV_32F);
 
-            if (imgColor.Empty() || imgGray.Empty())
-            {
-                throw new Exception("Failed to load Image.");
-            }
-        }
-    }
+            Cv2.Sobel(imgFloat, diffX, MatType.CV_32F, 1, 0, 3);
+            Cv2.Sobel(imgFloat, diffY, MatType.CV_32F, 0, 1, 3);
+
+            Scalar meanX, stddevX, meanY, stddevY;
+            Cv2.MeanStdDev(diffX, out meanX, out stddevX);
+            Cv2.MeanStdDev(diffY, out meanY, out stddevY);
+
+            double varX = stddevX.Val0 * stddevX.Val0;
+            double varY = stddevY.Val0 * stddevY.Val0;
+
+            Mat autocorr = new Mat();
+            Mat shifted = new Mat();
+
+            Cv2.CopyMakeBorder(diffX, shifted, 0, 0, 1, 0, BorderTypes.Replicate);
+            Mat cropped = new Mat(shifted, new Rect(0, 0, diffX.Cols, diffY.Rows));
+            Cv2.MatchTemplate(diffX, cropped, autocorr, TemplateMatchModes.CCorrNormed);
+
+
+            Scalar meanAuto, stdAuto;
+            Cv2.MeanStdDev(autocorr, out meanAuto, out stdAuto);
+
+            return 
+                $"Resampling_VarX={varX:F2}," +
+                $"Resampling_VarY={varY:F2}," +
+                $"Resampling_AutoMean={meanAuto.Val0:F4}," +
+                $"Resampling_AutoStd={stdAuto.Val0:F4}";
+
+
         
+        }
+
+
+       
+    }
+
 
 
 
