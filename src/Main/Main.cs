@@ -2,6 +2,8 @@
 using System.IO;
 using System.Diagnostics;
 using Spatial;
+using WriteExcel;
+
 
 
 namespace MainApp;
@@ -26,6 +28,7 @@ public static class Mmmn
         if (!Directory.Exists(path))
         {
             Console.WriteLine($"Folder not found: {path}");
+            return;
         }
 
         dataFolder = path;
@@ -41,19 +44,25 @@ public static class Mmmn
     {
         foreach (string file in imgfiles)
         {
-            if (!file.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) &&
+            if (!file.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) && 
                 !file.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase))
                 continue;
 
             Console.WriteLine($"Processing: {file}");
             var stopwatch = Stopwatch.StartNew();
 
-            string result = SpatialDomain.SpatialAnalyze(file, fname);
+           var features = SpatialDomain.SpatialAnalyze(file, fname);
+            WriteExcel.FeatureExcelWriter.AppendFeatures(features);
+
 
             stopwatch.Stop();
-            Console.WriteLine(result);
+            foreach (var kv in features)
+                Console.WriteLine($"{kv.Key}: {kv.Value}");
+
             Console.WriteLine($"Time elapsed: {stopwatch.Elapsed.TotalSeconds:0.000} seconds");
-            Console.WriteLine("-------------------------");            
+            Console.WriteLine("-------------------------");          
         }
     }
+
+
 } 

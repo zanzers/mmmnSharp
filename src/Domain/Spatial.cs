@@ -12,7 +12,7 @@ public static class SpatialDomain
     private static string tempjpeg = System.IO.Path.GetTempFileName() + ".jpg";
 
 
-    public static string SpatialAnalyze(string path, string remarks)
+    public static Dictionary<string, object> SpatialAnalyze(string path, string remarks)
     {
 
         ImagePath = path;
@@ -23,8 +23,9 @@ public static class SpatialDomain
         string ela = Ela(imgColor);
         string noise = Noise(imgGray);
         string resamp = Resampling(imgGray);
-        return ela + "\n" + noise + "\n" + resamp;
+       
 
+        return Function.Functions.SetDataFeatures(remarks, ela, noise, resamp);
     }
 
 
@@ -40,9 +41,10 @@ public static class SpatialDomain
 
         Scalar mean = Cv2.Mean(diff);
 
-        string elaFeatures = $"ELA_Val0={mean.Val0:0.00},ELA_Val1={mean.Val1:0.00},ELA_Val2={mean.Val2:0.00}";
+        return 
+            $"ELA_Val0={mean.Val0:0.00},ELA_Val1={mean.Val1:0.00},ELA_Val2={mean.Val2:0.00}";
 
-        return elaFeatures;
+
 
 
 
@@ -69,51 +71,64 @@ public static class SpatialDomain
         int TotalPixels = imgGray.Rows * imgGray.Cols;
         double saltPepperRatio = (double)spCount / TotalPixels;
 
-        string NoiseFeatures = $"Gaussian Variance (σ²)= {gaussianvariance:0.00},Poisson VMR (σ²/μ)={possionVMR:0.00},Speckle Ratio (σ²/μ²)={speckleRation:0.00}Salt & Pepper Ratio={saltPepperRatio:P2}";
-        return NoiseFeatures;
+        return $"Gaussian Variance (σ²):{gaussianvariance:0.00},Poisson VMR (σ²/μ):{possionVMR:0.00},Speckle Ratio (σ²/μ²):{speckleRation:0.00}Salt & Pepper Ratio:{saltPepperRatio:P2}";
+        
 
 
     }
+        private static string Resampling(Mat imgGray)
+        {
+            // Convert to float and get gradients
+            Mat imgFloat = new Mat();
+            imgGray.ConvertTo(imgFloat, MatType.CV_32F);
 
+            Mat diffX = new Mat();
+            Mat diffY = new Mat();
+            Cv2.Sobel(imgFloat, diffX, MatType.CV_32F, 1, 0, 3);
+            Cv2.Sobel(imgFloat, diffY, MatType.CV_32F, 0, 1, 3);
 
-    private static string Resampling(Mat imgGray)
-    {
+            Scalar meanX, stddevX, meanY, stddevY;
+            Cv2.MeanStdDev(diffX, out meanX, out stddevX);
+            Cv2.MeanStdDev(diffY, out meanY, out stddevY);
 
-        Mat imgFloat = new Mat();
-        Mat diffX = new Mat();
-        Mat diffY = new Mat();
-        imgGray.ConvertTo(imgFloat, MatType.CV_32F);
+            double varX = stddevX.Val0 * stddevX.Val0;
+            double varY = stddevY.Val0 * stddevY.Val0;
 
-        Cv2.Sobel(imgFloat, diffX, MatType.CV_32F, 1, 0, 3);
-        Cv2.Sobel(imgFloat, diffY, MatType.CV_32F, 0, 1, 3);
+            // Instead of full size, take a smaller window for autocorrelation
+            int winSize = diffX.Rows / 4; // quarter size (tunable)
+            int winSizeCols = diffX.Cols / 4;
 
-        Scalar meanX, stddevX, meanY, stddevY;
-        Cv2.MeanStdDev(diffX, out meanX, out stddevX);
-        Cv2.MeanStdDev(diffY, out meanY, out stddevY);
+            Mat template = new Mat(diffX, new Rect(0, 0, winSizeCols, winSize));
 
-        double varX = stddevX.Val0 * stddevX.Val0;
-        double varY = stddevY.Val0 * stddevY.Val0;
+            var result = new Dictionary<string, (double mean, double std)>();
 
-        Mat autocorr = new Mat();
-        Mat shifted = new Mat();
+            foreach (var mode in new[] {
+                TemplateMatchModes.CCorrNormed,
+                TemplateMatchModes.CCoeffNormed,
+                TemplateMatchModes.SqDiffNormed
+            })
+            {
+                using var autocorr = new Mat();
+                Cv2.MatchTemplate(diffX, template, autocorr, mode);
 
-        Cv2.CopyMakeBorder(diffX, shifted, 0, 0, 1, 0, BorderTypes.Replicate);
-        Mat cropped = new Mat(shifted, new Rect(0, 0, diffX.Cols, diffY.Rows));
-        Cv2.MatchTemplate(diffX, cropped, autocorr, TemplateMatchModes.CCorrNormed);
+                Cv2.MeanStdDev(autocorr, out Scalar meanAuto, out Scalar stdAuto);
+                result[mode.ToString()] = (meanAuto.Val0, stdAuto.Val0);
 
+                Console.WriteLine($"{mode}: Mean={meanAuto.Val0:F6}, Std={stdAuto.Val0:F6}, Size={autocorr.Rows}x{autocorr.Cols}");
+            }
 
-        Scalar meanAuto, stdAuto;
-        Cv2.MeanStdDev(autocorr, out meanAuto, out stdAuto);
+            var ccorr  = result["CCorrNormed"];
+            var ccoeff = result["CCoeffNormed"];
+            var sqdiff = result["SqDiffNormed"];
 
-        return
-            $"Resampling_VarX={varX:F2}," +
-            $"Resampling_VarY={varY:F2}," +
-            $"Resampling_AutoMean={meanAuto.Val0:F4}," +
-            $"Resampling_AutoStd={stdAuto.Val0:F4}";
+            return
+                $"Resampling_VarX={varX:F2}," +
+                $"Resampling_VarY={varY:F2}," +
+                $"CCorrNormed_Mean={ccorr.mean:F4}, CCorrNormed_Std={ccorr.std:F4}," +
+                $"CCoeffNormed_Mean={ccoeff.mean:F4}, CCoeffNormed_Std={ccoeff.std:F4}," +
+                $"SqDiffNormed_Mean={sqdiff.mean:F4}, SqDiffNormed_Std={sqdiff.std:F4}";
+        }
 
-
-
-    }
 
 
 

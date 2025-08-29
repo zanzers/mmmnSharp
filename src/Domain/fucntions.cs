@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using OpenCvSharp;
+using OpenCvSharp.Detail;
 
 
 namespace Function
@@ -26,7 +27,64 @@ namespace Function
             return (imgColor, imgGray);
         }
 
-    }
+        private static Dictionary<string, object> ParseFeatures(string features)
+        {
+            var dict = new Dictionary<string, object>();
+
+            if (string.IsNullOrEmpty(features))
+            {
+                return dict;
+            }
+            var pairs = features.Split(',');
+            foreach (var pair in pairs)
+            {
+                var keyValue = pair.Contains('=') ? pair.Split('=') : pair.Split(':');
+                if (keyValue.Length == 2)
+                {
+                    var key = keyValue[0].Trim();
+                    var value = keyValue[1].Trim();
+
+                    dict[key] = value;
+                
+                }
+            }
+
+            return dict;
+        }
+
+
+        public static Dictionary<string, object> SetDataFeatures(
+            string remarks,
+            string ela,
+            string noise,
+            string resamp
+        )
+        {
+            var features = new Dictionary<string, object>
+            {
+                { "remarks", remarks}
+            };
+
+            var allParsed = new List<Dictionary<string, object>>
+            {
+                ParseFeatures(ela),
+                ParseFeatures(noise),
+                ParseFeatures(resamp)
+            };
+
+            foreach (var dict in allParsed)
+            {
+                foreach (var kvp in dict)
+                {
+                    features[kvp.Key] = kvp.Value;
+                }
+            }
+            return features;
+          }
+            
+        }
+
+
 }
 
 
