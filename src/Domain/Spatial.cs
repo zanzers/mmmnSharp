@@ -42,12 +42,7 @@ public static class SpatialDomain
         Scalar mean = Cv2.Mean(diff);
 
         return 
-            $"ELA_Val0={mean.Val0:0.00},ELA_Val1={mean.Val1:0.00},ELA_Val2={mean.Val2:0.00}";
-
-
-
-
-
+            $"ELA0={mean.Val0:0.00},ELA1={mean.Val1:0.00},ELA2={mean.Val2:0.00}";
     }
 
     private static string Noise(Mat imgGray)
@@ -71,14 +66,14 @@ public static class SpatialDomain
         int TotalPixels = imgGray.Rows * imgGray.Cols;
         double saltPepperRatio = (double)spCount / TotalPixels;
 
-        return $"Gaussian Variance (σ²):{gaussianvariance:0.00},Poisson VMR (σ²/μ):{possionVMR:0.00},Speckle Ratio (σ²/μ²):{speckleRation:0.00}Salt & Pepper Ratio:{saltPepperRatio:P2}";
+        return $"Gaussian(σ²):{gaussianvariance:0.00},Poisson(σ²/μ):{possionVMR:0.00},Speckle(σ²/μ²):{speckleRation:0.00}Salt&Pepper:{saltPepperRatio:P2}";
         
 
 
     }
         private static string Resampling(Mat imgGray)
         {
-            // Convert to float and get gradients
+            
             Mat imgFloat = new Mat();
             imgGray.ConvertTo(imgFloat, MatType.CV_32F);
 
@@ -94,8 +89,8 @@ public static class SpatialDomain
             double varX = stddevX.Val0 * stddevX.Val0;
             double varY = stddevY.Val0 * stddevY.Val0;
 
-            // Instead of full size, take a smaller window for autocorrelation
-            int winSize = diffX.Rows / 4; // quarter size (tunable)
+           
+            int winSize = diffX.Rows / 4;
             int winSizeCols = diffX.Cols / 4;
 
             Mat template = new Mat(diffX, new Rect(0, 0, winSizeCols, winSize));
@@ -114,7 +109,7 @@ public static class SpatialDomain
                 Cv2.MeanStdDev(autocorr, out Scalar meanAuto, out Scalar stdAuto);
                 result[mode.ToString()] = (meanAuto.Val0, stdAuto.Val0);
 
-                Console.WriteLine($"{mode}: Mean={meanAuto.Val0:F6}, Std={stdAuto.Val0:F6}, Size={autocorr.Rows}x{autocorr.Cols}");
+               
             }
 
             var ccorr  = result["CCorrNormed"];
@@ -122,11 +117,11 @@ public static class SpatialDomain
             var sqdiff = result["SqDiffNormed"];
 
             return
-                $"Resampling_VarX={varX:F2}," +
-                $"Resampling_VarY={varY:F2}," +
-                $"CCorrNormed_Mean={ccorr.mean:F4}, CCorrNormed_Std={ccorr.std:F4}," +
-                $"CCoeffNormed_Mean={ccoeff.mean:F4}, CCoeffNormed_Std={ccoeff.std:F4}," +
-                $"SqDiffNormed_Mean={sqdiff.mean:F4}, SqDiffNormed_Std={sqdiff.std:F4}";
+                $"ResamplingX={varX:F2}," +
+                $"ResamplingY={varY:F2}," +
+                $"CCorrMean={ccorr.mean:F4}, CCorrstd={ccorr.std:F4}," +
+                $"CCoeffMean={ccoeff.mean:F4}, CCoeffStd={ccoeff.std:F4}," +
+                $"SqDiffMean={sqdiff.mean:F4}, SqDiffStd={sqdiff.std:F4}";
         }
 
 

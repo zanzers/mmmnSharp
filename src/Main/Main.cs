@@ -56,13 +56,15 @@ public static class Mmmn
 
 
             stopwatch.Stop();
-            foreach (var kv in features)
-                Console.WriteLine($"{kv.Key}: {kv.Value}");
-
+            double elapsed = stopwatch.Elapsed.TotalSeconds;
+            totalElapsedSeconds += elapsed;
+    
             Console.WriteLine($"Time elapsed: {stopwatch.Elapsed.TotalSeconds:0.000} seconds");
+            Console.WriteLine($"Total elapsed so far: {totalElapsedSeconds:0.000} seconds");
             Console.WriteLine("-------------------------");          
         }
     }
 
+    private static double totalElapsedSeconds = 0;
 
 } 
