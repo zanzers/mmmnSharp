@@ -1,9 +1,12 @@
 using System;
+using System.IO;
+using System.Linq;
 using OpenCvSharp;
 
-namespace Helper
+
+namespace Function
 {
-    public static class ImageHelper
+    public static class Functions
     {
         public static (Mat color, Mat gray) ConvertImgColor(string ImagePath)
         {
@@ -23,7 +26,6 @@ namespace Helper
             return (imgColor, imgGray);
         }
 
-        
     }
 }
 

@@ -1,19 +1,25 @@
 ﻿using System;
 using OpenCvSharp;
 using Helper;
+using System.Reflection.Emit;
+
 
 namespace DOMAIN.CORE
 {
     public static class SpatialDomain
     {
         public static string ImagePath { get; set; } = string.Empty;
+        public static string Origin { get; set; } = string.Empty;
         private static string tempjpeg = System.IO.Path.GetTempFileName() + ".jpg";
 
 
-        public static string SpatialAnalyze(string path)
+        public static string SpatialAnalyze(string path, string remarks)
         {
+     
             ImagePath = path;
-            var (imgColor, imgGray) = Helper.ImageHelper.ConvertImgColor(path);
+            Origin = remarks;
+
+            var (imgColor, imgGray) = Helper.Helpers.ConvertImgColor(path);
             
             string ela = Ela(imgColor);
             string noise = Noise(imgGray);
@@ -34,9 +40,10 @@ namespace DOMAIN.CORE
             Cv2.Absdiff(imgColor, compressed, diff);
 
             Scalar mean = Cv2.Mean(diff);
-            return $"ELA_Val0={mean.Val0:0.00}," +
-            $"ELA_Val1={mean.Val1:0.00}," +
-            $"ELA_Val2={mean.Val2:0.00}";
+            
+            string elaFeatures = $"ELA_Val0={mean.Val0:0.00},ELA_Val1={mean.Val1:0.00},ELA_Val2={mean.Val2:0.00}";
+
+            return elaFeatures;
 
             
 
@@ -63,11 +70,26 @@ namespace DOMAIN.CORE
             int TotalPixels = imgGray.Rows * imgGray.Cols;
             double saltPepperRatio = (double)spCount / TotalPixels;
 
-            return 
-                $"Gaussian Variance (σ²): {gaussianvariance:0.00}" +
-                $"Poisson VMR (σ²/μ): {possionVMR:0.00}" +
-                $"Speckle Ratio (σ²/μ²): {speckleRation:0.00}" +
-                $"Salt & Pepper Ratio: {saltPepperRatio:P2}";
+            string NoiseFeatures = $"Gaussian Variance (σ²)= {gaussianvariance:0.00},Poisson VMR (σ²/μ)={possionVMR:0.00},Speckle Ratio (σ²/μ²)={speckleRation:0.00}Salt & Pepper Ratio={saltPepperRatio:P2}";
+
+
+            // Speckle Ratio (σ²/μ²)={speckleRation:0.00}Salt & Pepper Ratio={saltPepperRatio:P2}
+            var features =(new Dictionary<string, object>
+            {
+                { "Remarks", Origin},
+                { "Gaussian Variance (σ²)", gaussianvariance},
+                {"Poisson VMR (σ²/μ)", possionVMR},
+                {"Speckle Ratio (σ²/μ²)", speckleRation},
+                {"Pepper Ratio (σ²/μ²)", $"{saltPepperRatio:P2}"},
+            });
+
+            
+            var allFeatures = new List<Dictionary<string, object>> { features };
+            Helper.FeatureExcelWriter.WriteFeatures(allFeatures);
+
+
+            return NoiseFeatures;
+        
 
         }
 
