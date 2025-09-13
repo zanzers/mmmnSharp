@@ -45,7 +45,7 @@ namespace Function
                     var value = keyValue[1].Trim();
 
                     dict[key] = value;
-                
+
                 }
             }
 
@@ -80,9 +80,29 @@ namespace Function
                 }
             }
             return features;
-          }
-            
         }
+
+
+
+        public static class TestResult
+        {
+            public static void Print(string file, string frequencyFeatures, double elapsed, double totalElapsed)
+            {
+                Console.WriteLine($"Processing: {file}");
+                // Console.WriteLine($"Spatial: {spatialFeatures}");
+                Console.WriteLine($"Frequency: {frequencyFeatures}");
+                Console.WriteLine($"Time elapsed: {elapsed:0.000} seconds");
+                Console.WriteLine($"Total elapsed so far: {totalElapsed:0.000} seconds");
+                Console.WriteLine("-------------------------");
+            }
+        }
+
+
+
+    }
+
+
+
 
 
 }

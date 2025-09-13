@@ -2,7 +2,9 @@
 using System.IO;
 using System.Diagnostics;
 using Spatial;
+using Frequency;
 using WriteExcel;
+
 
 
 
@@ -44,24 +46,27 @@ public static class Mmmn
     {
         foreach (string file in imgfiles)
         {
-            if (!file.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) && 
+            if (!file.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) &&
                 !file.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase))
                 continue;
 
             Console.WriteLine($"Processing: {file}");
             var stopwatch = Stopwatch.StartNew();
 
-           var features = SpatialDomain.SpatialAnalyze(file, fname);
-            WriteExcel.FeatureExcelWriter.AppendFeatures(features);
+            // var spatialFeatures = SpatialDomain.SpatialAnalyze(file, fname);
+            var frequencyFeatures = FrequencyDomain.FrequencyAnalyze(file, fname);
+            // WriteExcel.FeatureExcelWriter.AppendFeatures(spatialFeatures);
 
 
             stopwatch.Stop();
             double elapsed = stopwatch.Elapsed.TotalSeconds;
             totalElapsedSeconds += elapsed;
-    
-            Console.WriteLine($"Time elapsed: {stopwatch.Elapsed.TotalSeconds:0.000} seconds");
-            Console.WriteLine($"Total elapsed so far: {totalElapsedSeconds:0.000} seconds");
-            Console.WriteLine("-------------------------");          
+
+            // Console.WriteLine($"Time elapsed: {stopwatch.Elapsed.TotalSeconds:0.000} seconds");
+            // Console.WriteLine($"Total elapsed so far: {totalElapsedSeconds:0.000} seconds");
+            // Console.WriteLine("-------------------------");       
+
+            Function.Functions.TestResult.Print(file, frequencyFeatures, elapsed, totalElapsedSeconds);
         }
     }
 

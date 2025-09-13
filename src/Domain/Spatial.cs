@@ -71,7 +71,7 @@ public static class SpatialDomain
 
 
     }
-        private static string Resampling(Mat imgGray)
+    private static string Resampling(Mat imgGray)
         {
             
             Mat imgFloat = new Mat();
