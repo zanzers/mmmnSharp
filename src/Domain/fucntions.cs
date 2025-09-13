@@ -93,7 +93,7 @@ namespace Function
                 Console.WriteLine($"Frequency: {frequencyFeatures}");
                 Console.WriteLine($"Time elapsed: {elapsed:0.000} seconds");
                 Console.WriteLine($"Total elapsed so far: {totalElapsed:0.000} seconds");
-                Console.WriteLine("-------------------------");
+                Console.WriteLine("-------------0------------");
             }
         }
 
