@@ -46,15 +46,15 @@ public static class FrequencyDomain
         Cv2.Add(mag, Scalar.All(1), mag);
         Cv2.Log(mag, mag);
 
-      
+
         Cv2.Normalize(mag, mag, 0, 1, NormTypes.MinMax);
-   
+
         //  Shifted correlations (periodicity check)
         double[] shifts = { 1, 2, 4 };
         List<double> shiftCorrs = new();
         foreach (int shift in shifts)
         {
-           
+
             var rolled = Roll(mag, shift, 0);
             var corr = new Mat();
             Cv2.MatchTemplate(mag, rolled, corr, TemplateMatchModes.CCorrNormed);
@@ -62,7 +62,7 @@ public static class FrequencyDomain
             Cv2.MinMaxLoc(corr, out _, out double maxVal);
             shiftCorrs.Add(maxVal);
         }
-    
+
         // 2. Radial energy profile
         Mat radialMask = Mat.Zeros(mag.Size(), MatType.CV_8UC1);
         int cx = mag.Cols / 2, cy = mag.Rows / 2;
@@ -90,7 +90,7 @@ public static class FrequencyDomain
                      mask,
                      new RotatedRect(new Point2f(cx, cy),
                          new Size2f(maxRadius * 2, maxRadius * 2),
-                         (float)((angleStart + angleEnd) / 2)), 
+                         (float)((angleStart + angleEnd) / 2)),
                      Scalar.All(255), -1);
 
 
@@ -115,28 +115,31 @@ public static class FrequencyDomain
 
 
     public static Mat Roll(Mat src, int shiftX, int shiftY)
-{
-    Mat dst = Mat.Zeros(src.Size(), src.Type());
+    {
+        Mat dst = Mat.Zeros(src.Size(), src.Type());
 
-    int rows = src.Rows;
-    int cols = src.Cols;
+        int rows = src.Rows;
+        int cols = src.Cols;
 
-    int x = ((shiftX % cols) + cols) % cols;
-    int y = ((shiftY % rows) + rows) % rows;
+        int x = ((shiftX % cols) + cols) % cols;
+        int y = ((shiftY % rows) + rows) % rows;
 
-    // Split into 4 quadrants and rearrange
-    Mat src1 = new Mat(src, new Rect(0, 0, cols - x, rows - y));
-    Mat src2 = new Mat(src, new Rect(cols - x, 0, x, rows - y));
-    Mat src3 = new Mat(src, new Rect(0, rows - y, cols - x, y));
-    Mat src4 = new Mat(src, new Rect(cols - x, rows - y, x, y));
+        // Split into 4 quadrants and rearrange
+        Mat src1 = new Mat(src, new Rect(0, 0, cols - x, rows - y));
+        Mat src2 = new Mat(src, new Rect(cols - x, 0, x, rows - y));
+        Mat src3 = new Mat(src, new Rect(0, rows - y, cols - x, y));
+        Mat src4 = new Mat(src, new Rect(cols - x, rows - y, x, y));
 
-    src1.CopyTo(new Mat(dst, new Rect(x, y, cols - x, rows - y)));
-    src2.CopyTo(new Mat(dst, new Rect(0, y, x, rows - y)));
-    src3.CopyTo(new Mat(dst, new Rect(x, 0, cols - x, y)));
-    src4.CopyTo(new Mat(dst, new Rect(0, 0, x, y)));
+        src1.CopyTo(new Mat(dst, new Rect(x, y, cols - x, rows - y)));
+        src2.CopyTo(new Mat(dst, new Rect(0, y, x, rows - y)));
+        src3.CopyTo(new Mat(dst, new Rect(x, 0, cols - x, y)));
+        src4.CopyTo(new Mat(dst, new Rect(0, 0, x, y)));
 
-    return dst;
-}
+        return dst;
+    }
+
+
+
 
 
 }

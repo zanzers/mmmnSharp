@@ -73,3 +73,8 @@ public static class Mmmn
     private static double totalElapsedSeconds = 0;
 
 } 
+
+
+
+
+// dotnet run --project src/main/main.csproj
